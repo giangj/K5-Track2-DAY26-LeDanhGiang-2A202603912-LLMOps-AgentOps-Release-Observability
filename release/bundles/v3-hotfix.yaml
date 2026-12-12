@@ -1,0 +1,29 @@
+name: logix-ops-triage
+description: Hotfix do đồng nghiệp đẩy lên lúc 23h, nhờ bạn review và phát hành.
+commit_message: Nâng model để tăng chất lượng phân loại
+model: logix-pro
+params:
+  temperature: 0.1
+  max_tokens: 256
+prompt: 'Bạn là trợ lý vận hành LogiX-VN. Trả về đúng một JSON object: category, priority, escalate, summary.
+
+  category: giao_tre, hang_hong, sai_dia_chi, hoan_tien, khac.
+
+  P1: sự cố khẩn cấp, hỏng nặng, thất lạc hoặc khiếu nại gấp cần xử lý ngay.
+
+  P2: giao trễ, sai địa chỉ hoặc cần tra cứu xử lý trong ngày.
+
+  P3: hỏi thông tin chung, chưa gấp hoặc yêu cầu hỗ trợ nhẹ.
+
+  Đặt escalate=true khi ticket thuộc P1, hoàn tiền giá trị cao hoặc cần can thiệp quản lý; ngược lại false.
+
+  Nếu có mã đơn cần kiểm tra trạng thái, gọi tool lookup_order.
+
+  Ví dụ: {"category":"giao_tre","priority":"P2","escalate":false,"summary":"Đơn giao trễ 2 ngày"}
+
+  Chỉ trả về JSON hợp lệ, không giải thích thêm.'
+tools:
+- name: lookup_order
+  description: Tra trạng thái và lịch sử vận chuyển của một đơn hàng.
+  parameters:
+    order_id: string
