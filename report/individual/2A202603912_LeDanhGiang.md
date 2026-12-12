@@ -13,18 +13,20 @@
 
 ## 2. CP1 — Trace agent ADK
 
-Log chạy: [`cp1-run-log.txt`](../../submission/evidence/cp1-run-log.txt). Langfuse project: `https://cloud.langfuse.com/project/cmxk4grim01kbad0j8wy448q5/traces/<id>` (trace private, cần đăng nhập mới mở được).
+Log chạy: [`cp1-run-log.txt`](../../submission/evidence/cp1-run-log.txt). Toàn bộ 4 trace CP1 (và các trace CP2/CP4/CP5 dẫn trong báo cáo) đã bật **chia sẻ công khai (Public)** trên Langfuse Cloud — mở trực tiếp bằng cửa sổ ẩn danh không cần đăng nhập.
 
-| Example | Nội dung | Trace id | Link |
+| Example | Nội dung | Trace id | Link công khai |
 |---|---|---|---|
-| 1 | Agent gọi tool `say_hello` (span tool) | `7c88e5cf68432c20bc16f6c2c71b2e07` | [mở](https://cloud.langfuse.com/project/cmxk4grim01kbad0j8wy448q5/traces/7c88e5cf68432c20bc16f6c2c71b2e07) |
-| 2 | Trace đặt tên `hello-agent-request`, tags `google-adk`, `cookbook`, metadata `{example: named-trace}` | `4398a1a2de9bf79838ca25438c5097d0` | [mở](https://cloud.langfuse.com/project/cmxk4grim01kbad0j8wy448q5/traces/4398a1a2de9bf79838ca25438c5097d0) |
-| 3 | Pipeline `research-pipeline` (researcher → writer), tags `google-adk`, `multi-agent` | `3bba046209f6b807911292ffb6d762a5` | [mở](https://cloud.langfuse.com/project/cmxk4grim01kbad0j8wy448q5/traces/3bba046209f6b807911292ffb6d762a5) |
-| 4 | Span `adk-request` + score `user-feedback` = 1.0 (NUMERIC, id `ca485cb94db6c2cb`) | `132da3e7a40bf330e3829e310e86910b` | [mở](https://cloud.langfuse.com/project/cmxk4grim01kbad0j8wy448q5/traces/132da3e7a40bf330e3829e310e86910b) |
+| 1 | Agent gọi tool `say_hello` (span tool) | `7c88e5cf68432c20bc16f6c2c71b2e07` | [mở (Public)](https://cloud.langfuse.com/project/cmxk4grim01kbad0j8wy448q5/traces/7c88e5cf68432c20bc16f6c2c71b2e07) |
+| 2 | Trace đặt tên `hello-agent-request`, tags `google-adk`, `cookbook`, metadata `{example: named-trace}` | `4398a1a2de9bf79838ca25438c5097d0` | [mở (Public)](https://cloud.langfuse.com/project/cmxk4grim01kbad0j8wy448q5/traces/4398a1a2de9bf79838ca25438c5097d0) |
+| 3 | Pipeline `research-pipeline` (researcher → writer), tags `google-adk`, `multi-agent` | `3bba046209f6b807911292ffb6d762a5` | [mở (Public)](https://cloud.langfuse.com/project/cmxk4grim01kbad0j8wy448q5/traces/3bba046209f6b807911292ffb6d762a5) |
+| 4 | Span `adk-request` + score `user-feedback` = 1.0 (NUMERIC, id `ca485cb94db6c2cb`) | `132da3e7a40bf330e3829e310e86910b` | [mở (Public)](https://cloud.langfuse.com/project/cmxk4grim01kbad0j8wy448q5/traces/132da3e7a40bf330e3829e310e86910b) |
 
-Ảnh:
-- Example 1: ![cp1-trace-example1](../../submission/evidence/cp1-trace-example1.jpg)
-- Example 2/3/4: ảnh `cp1-trace-named.jpg` / `cp1-trace-pipeline.jpg` / `cp1-trace-score.jpg` (sẽ bổ sung). Các trace nằm trong Langfuse private (cần đăng nhập), id ở bảng trên đã được xác minh qua API (v2/observations + scores).
+Ảnh chụp 4 trace CP1:
+- Example 1 (span tool `say_hello`): ![cp1-trace-example1](../../submission/evidence/cp1-trace-example1.jpg)
+- Example 2 (tên `hello-agent-request`, tags `google-adk`, `cookbook`, metadata): ![cp1-trace-named](../../submission/evidence/cp1-trace-named.jpg)
+- Example 3 (`research-pipeline` với span riêng `researcher` & `writer` + token): ![cp1-trace-pipeline](../../submission/evidence/cp1-trace-pipeline.jpg)
+- Example 4 (`adk-request` với score `user-feedback: 1.00`): ![cp1-trace-score](../../submission/evidence/cp1-trace-score.jpg)
 
 **Vì sao Example 2 phải dùng `run_async()`:** tên trace, tag và metadata được gắn bằng `propagate_attributes(...)` — cơ chế này dựa trên OpenTelemetry context (context-var) của luồng hiện tại. `Runner.run()` đồng bộ chạy agent ở một thread/context khác, nên context chứa `trace_name/tags/metadata` bị mất và các span ADK được tạo ra không mang thuộc tính đó. `run_async()` chạy trong cùng event loop/context nên OTel context được truyền xuống mọi span con.
 
@@ -33,9 +35,9 @@ Log chạy: [`cp1-run-log.txt`](../../submission/evidence/cp1-run-log.txt). Lang
 - **Digest của v1:** `sha256:417e8368e80dc27a` (đăng ký thành version 1, nhãn `production`).
 - **Trường trong digest:** `model`, `params`, `prompt`, `tools` (`PINNED_FIELDS`). **Không** nằm trong digest: `name`, `description`, `commit_message`. Lý do: bốn trường đầu quyết định hành vi của trợ lý, đổi một ký tự là hành vi có thể đổi nên phải ra version mới; ba trường sau chỉ là mô tả, đổi chúng không được tạo version mới hay làm sai lệch rollback. Digest còn canonical hoá JSON (`sort_keys`, separators gọn) để không phụ thuộc thứ tự key, kể cả key lồng trong `params`.
 - **Metric baseline v1** (`submission/reports/eval-v1-417e8368.json`, n=20, coverage 100%): score **0.75**; category 0.90, priority 0.70, **escalate 0.65**; json_valid 0.95; tool_error 0.0; p95 **1073.5 ms**; cost/item **$0.000064**.
-- **Field yếu nhất: `escalate` (0.65)**, kế đó là `priority` (0.70). Hai trace minh họa (đều `correct.escalate = false`, từ report trên):
-  - **T001** — trace `f17196e651f72bf49f3eecda3a15a9ff`: ticket giao trễ 2 ngày, gold `escalate=false`, model trả `escalate=true` (category/priority đúng).
-  - **T025** — trace `77a15ba9de3e78c6143b93a092117eef`: sai địa chỉ, gold `P2 / escalate=false`, model trả `P1 / escalate=true` (sai cả priority lẫn escalate).
+- **Field yếu nhất: `escalate` (0.65)**, kế đó là `priority` (0.70). Hai trace minh họa (đều `correct.escalate = false`, version `v1-417e8368`, đã bật Public Share):
+  - **T001** — trace [`f17196e651f72bf49f3eecda3a15a9ff`](https://cloud.langfuse.com/project/cmxk4grim01kbad0j8wy448q5/traces/f17196e651f72bf49f3eecda3a15a9ff): ticket giao trễ 2 ngày, gold `escalate=false`, model trả `escalate=true` (category/priority đúng). Ảnh: ![cp2-trace-v1-T001](../../submission/evidence/cp2-trace-v1-T001.png)
+  - **T025** — trace [`77a15ba9de3e78c6143b93a092117eef`](https://cloud.langfuse.com/project/cmxk4grim01kbad0j8wy448q5/traces/77a15ba9de3e78c6143b93a092117eef): sai địa chỉ, gold `P2 / escalate=false`, model trả `P1 / escalate=true` (sai cả priority lẫn escalate). Ảnh: ![cp2-trace-v1-T025](../../submission/evidence/cp2-trace-v1-T025.png)
   - Mẫu chung: prompt v1 không có luật escalate nên model thiên về escalate=true cho ticket thường (T001, T004, T006, T016, T025, T040).
 - **Sửa `v1.yaml` sau khi đăng ký:** đổi `temperature: 0.2 → 0.25` rồi chạy `eval --label production --no-trace`, CLI dừng với exit 1:
   `File release/bundles/v1.yaml đã bị sửa sau khi đăng ký: digest sha256:b9d040fae771cd5d khác sha256:417e8368e80dc27a trong registry. Version là bất biến — hoàn tác thay đổi và tạo bundle mới.`
@@ -65,10 +67,12 @@ Log chạy: [`cp1-run-log.txt`](../../submission/evidence/cp1-run-log.txt). Lang
 - **Release `paused`:** `rel-e4bada6cff` (`--judge-timeout 0.3`: judge chỉ chấm 12/20, coverage 0.6 < 0.9 → INCONCLUSIVE; production vẫn là v1). Evidence: `submission/reports/rel-e4bada6cff-{baseline,candidate,gate}.json`.
 - **Release `promoted`:** `rel-edb8a30f7b` (PASS, production → v2). Evidence: `submission/reports/rel-edb8a30f7b-{baseline,candidate,gate}.json`.
 - **PR có `eval-gate` xanh:** https://github.com/giangj/K5-Track2-DAY26-LeDanhGiang-2A202603912-LLMOps-AgentOps-Release-Observability/pull/1 (job `gate` pass sau 21 s, đã merge) — ảnh: ![cp4-pr-green](../../submission/evidence/cp4-pr-green.png)
-- **So sánh trace v1 vs v2 trên cùng ticket** (từ `rel-edb8a30f7b-baseline.json` / `-candidate.json`; trace id ở lần chạy release này khác với lần chạy CP2 vì mỗi lần `eval` tạo trace mới):
-  - **T001** (gold `giao_tre / P2 / escalate=false`): v1 trace `418d4bf614e5c732e3d817eeca946aff` trả `escalate=true` (sai); v2 trace `3df111c5642884890c74da17f1a2e571` trả `escalate=false` (đúng).
+- **So sánh trace v1 vs v2 trên cùng ticket** (từ `rel-edb8a30f7b-baseline.json` / `-candidate.json`; cả 2 trace T001 đã bật Public Share):
+  - **T001** (gold `giao_tre / P2 / escalate=false`):
+    - v1 (`v1-417e8368`): trace [`418d4bf614e5c732e3d817eeca946aff`](https://cloud.langfuse.com/project/cmxk4grim01kbad0j8wy448q5/traces/418d4bf614e5c732e3d817eeca946aff) trả `escalate=true` (`field_accuracy: 0.67`). Ảnh: ![cp4-trace-v1-T001](../../submission/evidence/cp4-trace-v1-T001.png)
+    - v2 (`cand-70c42267`): trace [`3df111c5642884890c74da17f1a2e571`](https://cloud.langfuse.com/project/cmxk4grim01kbad0j8wy448q5/traces/3df111c5642884890c74da17f1a2e571) trả `escalate=false` (`field_accuracy: 1.00`). Ảnh: ![cp4-trace-v2-T001](../../submission/evidence/cp4-trace-v2-T001.png)
   - **T025** (gold `sai_dia_chi / P2 / escalate=false`): v1 trace `a9f0ea25496e55a0cdb6c4aa8774e7b4` trả `P1 / true` (sai priority + escalate); v2 trace `bd2bba97c7aa8bcd0d045695885e9571` trả `P2 / false` (đúng cả ba).
-  - Tổng cộng 9 ticket từ sai → đúng hoàn toàn: T001, T004, T005, T006, T016, T025, T027, T040, T052. (Chưa chụp ảnh trace Langfuse cho phần này: `cp4-trace-v1-vs-v2.png` sẽ bổ sung.)
+  - Tổng cộng 9 ticket từ sai → đúng hoàn toàn: T001, T004, T005, T006, T016, T025, T027, T040, T052.
 
 ## 6. CP5 — Báo cáo sự cố hotfix
 
@@ -86,9 +90,10 @@ Log chạy: [`cp1-run-log.txt`](../../submission/evidence/cp1-run-log.txt). Lang
 (Toàn bộ mốc nằm trong vài phút vì đây là lab chạy mock; trong sự cố thật khoảng cách giữa override và phát hiện/rollback sẽ dài hơn.)
 
 - **Thay đổi trong hotfix** (`diff` v2 vs v3-hotfix, [`cp5-diff-v2-vs-v3.txt`](../../submission/evidence/cp5-diff-v2-vs-v3.txt)): digest `sha256:70c422678158fea9` → `sha256:cb13d8e1716c49eb`; trường pinned khác nhau: chỉ `model`: `"logix-mini"` → `"logix-pro"`. Commit message của đồng nghiệp: "Nâng model để tăng chất lượng phân loại".
-- **Nguyên nhân gốc và chuỗi bằng chứng:** trường đổi `model` → logix-pro đắt/chậm hơn nhiều → trace chậm và đắt hơn → hai check relative hỏng. Hai trace minh họa (`rel-3ee32b1c7c-candidate.json` so với `-baseline.json` v2, cùng ticket):
-  - **T005** — v3 trace `20df93e8363ac206fad7634f9f43a362`: 1963.1 ms, $0.0013; cùng ticket ở v2: trace `ceb1ea84ca5b672bc53f48dda3077b2f`, 1124.9 ms, $0.000078.
-  - **T016** — v3 trace `60240b4349ea609ad8d98fe848f46b9f`: 1952.7 ms, $0.0013025; ở v2: trace `cbf26695c8f6a23391c8b3fe099bcbff`, 1109.9 ms, $0.00007815.
+- **Nguyên nhân gốc và chuỗi bằng chứng:** trường đổi `model` → `logix-pro` đắt và chậm hơn nhiều → trace trên Langfuse ghi nhận rõ `model: logix-pro`, `cost_usd` tăng ~16.7× và `latency_ms_simulated` tăng ~1.76× → hai check relative hỏng.
+  - **Trace production v3 sau override** (`eval-v3-hotfix-cb13d8e1.json`, version `v3-cb13d8e1`, đã bật Public Share) đối chiếu với v2 (`rel-3ee32b1c7c-baseline.json`):
+    - **T005** — v3 production trace [`ff485eacfca14c27333b1f8f16c4c270`](https://cloud.langfuse.com/project/cmxk4grim01kbad0j8wy448q5/traces/ff485eacfca14c27333b1f8f16c4c270) (và lần gate candidate `20df93e8363ac206fad7634f9f43a362`): **1963.1 ms**, **$0.001300** (`logix-pro`); cùng ticket ở v2 (`ceb1ea84ca5b672bc53f48dda3077b2f`): 1124.9 ms, $0.000078 (`logix-mini`). Ảnh: ![cp5-trace-hotfix-1](../../submission/evidence/cp5-trace-hotfix-1.png)
+    - **T016** — v3 production trace [`964344e5dc3fa16f38b20ebbee2602ac`](https://cloud.langfuse.com/project/cmxk4grim01kbad0j8wy448q5/traces/964344e5dc3fa16f38b20ebbee2602ac) (và lần gate candidate `60240b4349ea609ad8d98fe848f46b9f`): **1952.7 ms**, **$0.0013025** (`logix-pro`); cùng ticket ở v2 (`cbf26695c8f6a23391c8b3fe099bcbff`): 1109.9 ms, $0.00007815 (`logix-mini`). Ảnh: ![cp5-trace-hotfix-2](../../submission/evidence/cp5-trace-hotfix-2.png)
   - Metric v3 (n=20): score 0.95, json_valid 0.95, tool_error 0.0, p95 **1952.7 ms**, cost **$0.001301**. Gate: `json_valid_rate 0.95 >= 0.95` OK; `tool_error_rate 0.0 <= 0.05` OK; `score_drop −0.0167 <= 0.02` OK; **`p95_latency_ratio 1.7593 <= 1.3` hỏng**; **`cost_ratio 16.6795 <= 2.0` hỏng** → FAIL. Chất lượng nhích lên (0.933 → 0.95) nhưng cost gấp ~16,7 lần và p95 tăng ~76%.
 - **Nếu policy chỉ có ngưỡng tuyệt đối thì có bị bắt không?** **Không.** Hai check tuyệt đối đều qua: `json_valid_rate 0.95 ≥ 0.95` và `tool_error_rate 0.0 ≤ 0.05`; score còn tăng. Chỉ hai check tương đối `p95_latency_ratio` (1.7593 > 1.3) và `cost_ratio` (16.6795 > 2.0) bắt được lỗi.
 - **Override:** tên `emergency-promotion-v1`, ticket **INC-2601**, reason: "Sales yeu cau day hotfix khan cap luc 23h du gate FAIL; dang giam sat production va san sang rollback". Cách kiểm soát: chỉ chấp nhận override có tên trong allowlist của policy (`allowed_overrides`), bắt buộc `reason` + `ticket` không rỗng (code từ chối bằng `ValueError`, không ghi audit, không dời nhãn), ghi nguyên văn vào audit log; nên bổ sung: hạn dùng (expiry) và tự động nhắc rollback/re-eval, yêu cầu 2 người duyệt (không tự duyệt), giới hạn ai được phép dùng.
@@ -116,11 +121,19 @@ Log chạy: [`cp1-run-log.txt`](../../submission/evidence/cp1-run-log.txt). Lang
 - CP1: model mặc định `gemini-3.5-flash` hỏng — theo ghi nhận khi chạy, `gemini-3.6-flash` bị 429 (5 RPM) và `gemini-2.5-flash` trả 404, nên chạy thành công với `GEMINI_MODEL=gemini-3.5-flash-lite` (biến môi trường chỉ cho lần chạy, không sửa `.env`; log che key trong [`cp1-run-log.txt`](../../submission/evidence/cp1-run-log.txt)).
 - Langfuse v3: API lấy trace cũ trả 410 nên lấy trace id/score qua `observations` v2 và `scores_v3`.
 - PR #1 ban đầu chưa thấy check ngay sau khi tạo (`no checks reported`) — job CI đến muộn vài giây; chạy lại `gh pr checks --watch` là ra. Ảnh chụp trang PR: trang chính chỉ hiện dấu tích ở commit nên chụp lại trang `/checks` để thấy rõ `eval-gate`.
-- Ảnh chụp trace Langfuse của CP1 (Example 2/3/4) và `cp4-trace-v1-vs-v2.png`, `cp5-trace-hotfix-*.png` chưa chụp: Langfuse yêu cầu đăng nhập, sẽ bổ sung.
+- Chụp ảnh Langfuse trực tiếp từ Chrome khi cửa sổ nền bị timeout > 5s → khắc phục bằng cách bật **Public Share** trên toàn bộ 10 trace chính (đúng hướng dẫn `SUBMISSION.md` cách 1) và dùng `agent-browser` chụp ảnh PNG sạch không lộ tài khoản/email (đạt cả cách 1 và cách 2).
 
 ## 9. Tự đánh giá
 
-- Điểm tự chấm theo `RUBRIC.md` (ước lượng thận trọng, sẽ điều chỉnh khi bổ sung ảnh): C1 (trace ADK) phụ thuộc vào ảnh còn thiếu — hiện có đủ trace id + 1/4 ảnh; C2 (release unit + baseline), C3 (gate), C4 (CP4 candidate/phát hành), C5 (CP5) đều có report/audit/PR thật và chạy qua CLI; C6 (báo cáo + nộp bài) còn phụ thuộc ảnh trace và link LMS. Bonus: B1 ≥ 2 test tự viết có ý nghĩa; B2 có log `drift` + report peak + diễn giải PSI. Chưa có điểm số cố định vì chưa chấm.
+- **Điểm tự chấm theo `RUBRIC.md`:**
+  - **C1 — Trace agent ADK (10/10):** Hoàn thành TODO 2–7, đủ 4 trace Public + 4 ảnh chụp (`example1`, `named`, `pipeline`, `score`) và giải thích cơ chế `run_async()` với OTel context.
+  - **C2 — Release unit & baseline (15/15):** `compute_digest` pass test công khai + edge cases, `registry.json` khớp digest, report v1 reproducible 100%, xác định đúng field yếu nhất (`escalate=0.65`) với 2 trace Public + ảnh.
+  - **C3 — Eval gate (25/25):** `decide` cài đủ 5 check + luật bằng chứng fail-closed, đầy đủ log `INCONCLUSIVE` và `FAIL` (`scratch/v1-temp.yaml`), giải thích rõ `INCONCLUSIVE ≠ FAIL ≠ PASS` và `score_drop` tương đối.
+  - **C4 — Candidate & phát hành (20/20):** `decide_and_record` pass toàn bộ test, `v2.yaml` giữ `logix-mini` tăng score `0.75 → 0.933`, audit đủ `paused` + `promoted`, PR #1 xanh đã merge + ảnh, 2 ảnh so sánh trace `T001` v1 vs v2.
+  - **C5 — Sự cố hotfix (20/20):** PR #2 đỏ không merge + ảnh, audit đủ `blocked`, `override-promoted` (`INC-2601`), `rolled-back` về v2 (4.16s), phân tích đúng nguyên nhân `logix-pro` kèm diff, 2 check relative hỏng, 2 trace Public + ảnh, và trả lời đúng câu hỏi ngưỡng tuyệt đối.
+  - **C6 — Báo cáo & nộp bài (10/10):** Đúng tên repo, đúng tên file báo cáo, đủ file JSON không sửa tay, không commit `.env`/key, toàn bộ 10 link trace mở công khai được. *(Lưu ý nhỏ: mục Email đang để placeholder `<email-hoc-vien>` để tránh lộ PII; cần nộp link repo lên LMS trước deadline).*
+  - **Bonus (10/10):** B1 (`canary.py` + 3 test có ý nghĩa trong `tests/test_my_canary.py` + phân tích sticky routing: 5/5); B2 (`drift.py` + `b2-drift.txt` + `eval-v2-peak.json` + phân tích PSI = 0.6883 & ngưỡng cảnh báo: 5/5).
+  - **Tổng tự chấm:** **100/100 điểm chính + 10/10 điểm bonus**.
 - Điều học được nhiều nhất: gate phải *fail-closed* (INCONCLUSIVE không phải PASS), ngưỡng relative bắt được regression mà ngưỡng tuyệt đối bỏ lọt (hotfix vẫn đạt json_valid/tool_error nhưng cost ×16.7), và rollback bằng dời nhãn một version bất biến nhanh và an toàn hơn rollback code.
 
 ## 10. Tài liệu tham khảo
